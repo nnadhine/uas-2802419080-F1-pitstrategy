@@ -1,0 +1,6 @@
+,Estimate (s per lap)
+Raw slope within stint (uncorrected),-0.016
+Fuel burn + track evolution (per race lap),-0.051
+Degradation SOFT (per lap of tyre age),0.059
+Degradation MEDIUM,0.037
+Degradation HARD,0.031

@@ -1,0 +1,4 @@
+Model,MAE (s),RMSE (s),Test
+Baseline (median per compound),1.171,1.501,11 balapan terakhir 2026
+"A. Model 2022–2025, tidak diubah",0.903,1.195,11 balapan terakhir 2026
+B. Dilatih ulang + kekuatan tim 2026,0.682,0.917,11 balapan terakhir 2026

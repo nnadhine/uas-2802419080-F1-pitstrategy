@@ -1,0 +1,9 @@
+,Before,After
+Rows (laps),101297.0,78007.0
+Races,92.0,90.0
+Drivers,31.0,31.0
+Columns,30.0,41.0
+Missing LapTime,151.0,0.0
+Compounds,6.0,3.0
+Mean LapTime (s),95.69,88.52
+Std of target (s)*,79.32,1.25

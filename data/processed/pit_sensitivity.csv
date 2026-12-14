@@ -1,0 +1,7 @@
+Scenario,Best strategy,Stops,Saving vs actual (s)
+Base,M(27) → H(29)  pit lap 28,1,18.3
+Pit loss −2 s,M(27) → H(29)  pit lap 28,1,16.3
+Pit loss +2 s,M(27) → H(29)  pit lap 28,1,20.3
+Degradation ×0.5,M(29) → S(27)  pit lap 30,1,21.6
+Degradation ×1.5,M(26) → H(30)  pit lap 27,1,16.7
+Degradation ×3,M(25) → H(31)  pit lap 26,1,11.8

@@ -1,0 +1,9 @@
+,0
+Valid laps analysed,78007
+Races,90
+Fuel effect (s/lap),-0.051
+Degradation MEDIUM (s/lap),0.037
+Test MAE final model (s),0.63
+Test MAE baseline (s),0.947
+Best strategy,M(27) → H(29)  pit lap 28
+Time saved vs actual (s),18.3

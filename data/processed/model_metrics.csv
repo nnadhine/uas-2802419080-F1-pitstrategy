@@ -1,0 +1,6 @@
+Model,MAE (s),RMSE (s),Split
+Baseline (median per compound),1.01,1.275,Validation 2024
+Linear Regression,0.729,0.974,Validation 2024
+Random Forest (tuned),0.754,0.989,Validation 2024
+Baseline (median per compound),0.947,1.187,Test 2025
+Linear Regression,0.63,0.85,Test 2025
