@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F1 Pit-Strategy Intelligence Dashboard</title>
+<style>
+.viz-root{color-scheme:light;
+  --surface-0:#f6f6f4;--surface-1:#ffffff;--border:#e3e3e0;--grid:#ececea;--axis:#b5b5b0;
+  --text-primary:#191919;--text-secondary:#666666;--accent:#257de0;--muted-bar:#c9c9c4;
+  --S:#ec4647;--M:#f2a600;--H:#257de0;--good:#0aac23;--bad:#dc3c3d;--ref:#191919}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;
+  --surface-0:#111111;--surface-1:#191919;--border:#2e2e2e;--grid:#262626;--axis:#555;
+  --text-primary:#efefef;--text-secondary:#9c9c9c;--accent:#338ced;--muted-bar:#4a4a4a;
+  --S:#eb6263;--M:#d28e05;--H:#338ced;--good:#0aac23;--bad:#eb6263;--ref:#efefef}}
+:root[data-theme="dark"] .viz-root{color-scheme:dark;
+  --surface-0:#111111;--surface-1:#191919;--border:#2e2e2e;--grid:#262626;--axis:#555;
+  --text-primary:#efefef;--text-secondary:#9c9c9c;--accent:#338ced;--muted-bar:#4a4a4a;
+  --S:#eb6263;--M:#d28e05;--H:#338ced;--good:#0aac23;--bad:#eb6263;--ref:#efefef}
+*{box-sizing:border-box}
+body{margin:0}
+.viz-root{font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--surface-0);color:var(--text-primary);min-height:100vh}
+.wrap{max-width:1240px;margin:0 auto;padding:20px 20px 40px}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+h1{font-size:22px;margin:0 0 4px}
+h2{font-size:16px;margin:0}
+.sub{color:var(--text-secondary);font-size:13px}
+.kq{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-secondary);border:1px solid var(--border);border-radius:999px;padding:1px 8px;margin-right:8px}
+.theme-btn{background:var(--surface-1);border:1px solid var(--border);color:var(--text-primary);border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit;font-size:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0}
+.kpi{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+.kpi .l{font-size:12px;color:var(--text-secondary)}
+.kpi .v{font-size:24px;font-weight:650;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi .n{font-size:12px;color:var(--text-secondary)}
+.kpi .v.sm{font-size:17px;line-height:1.3}
+section{background:var(--surface-1);border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin-top:16px}
+.sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.question{color:var(--text-secondary);font-size:13px;margin:2px 0 10px}
+.filters{display:flex;gap:14px;flex-wrap:wrap;align-items:end;margin:6px 0 12px}
+.filters label{display:flex;flex-direction:column;font-size:12px;color:var(--text-secondary);gap:3px}
+select,input[type=range]{font:inherit;font-size:13px;color:var(--text-primary)}
+select{background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:5px 8px;min-width:120px}
+.grid2{display:grid;grid-template-columns:1.25fr 1fr;gap:18px}
+@media (max-width:900px){.grid2{grid-template-columns:1fr}}
+.chart{position:relative;width:100%}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.ctitle{font-size:13px;font-weight:600;margin:4px 0 2px}
+.cnote{font-size:12px;color:var(--text-secondary);margin:2px 0 6px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--text-secondary);margin:2px 0 4px;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:12px;height:3px;border-radius:2px;display:inline-block}
+.swb{width:10px;height:10px;border-radius:3px;display:inline-block}
+.tip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:6px 9px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.12);white-space:nowrap;display:none;z-index:5;font-variant-numeric:tabular-nums}
+.tip b{font-weight:600}
+.insight{background:var(--surface-0);border-radius:10px;padding:10px 12px;font-size:13px;margin-top:10px}
+.insight b{font-weight:600}
+details{margin-top:10px;font-size:13px}
+summary{cursor:pointer;color:var(--text-secondary)}
+table{border-collapse:collapse;margin-top:6px;font-size:12px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--border);padding:4px 10px;text-align:left}
+td.num,th.num{text-align:right}
+.simgrid{display:grid;grid-template-columns:300px 1fr;gap:20px}
+@media (max-width:900px){.simgrid{grid-template-columns:1fr}}
+.ctrl{display:flex;flex-direction:column;gap:12px}
+.ctrl label{font-size:12px;color:var(--text-secondary);display:flex;flex-direction:column;gap:4px}
+.ctrl .row{display:flex;gap:10px}
+.ctrl .row label{flex:1}
+.ctrl .row select{min-width:0;width:100%}
+.val{color:var(--text-primary);font-weight:600;font-variant-numeric:tabular-nums}
+.result{border:1px solid var(--border);border-radius:12px;padding:10px 12px}
+.result .big{font-size:26px;font-weight:650;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;border-radius:6px;padding:0 6px;font-size:12px;font-weight:600;color:#fff}
+.plan{font-variant-numeric:tabular-nums}
+.chip{display:inline-block;min-width:18px;text-align:center;border-radius:4px;font-size:11px;font-weight:700;color:#fff;padding:0 4px;margin-right:2px}
+footer{color:var(--text-secondary);font-size:12px;margin-top:18px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="viz-root">
+<div class="wrap">
+<header>
+  <div>
+    <h1>F1 Pit-Strategy Intelligence</h1>
+    <div class="sub">Fuel-corrected tyre degradation and pit-stop optimisation · Formula 1 races 2022–2025 · decision support for a team's race strategist</div>
+  </div>
+  <button class="theme-btn" id="themeBtn" type="button">Light / dark</button>
+</header>
+
+<div class="kpis" id="kpis"></div>
+
+<section id="sec1">
+  <div class="sec-head"><h2><span class="kq">KQ1 · Descriptive</span>How fast do tyres lose performance?</h2></div>
+  <p class="question">Seconds lost per lap of tyre age for SOFT, MEDIUM and HARD after removing the fuel effect, by season and circuit.</p>
+  <div class="filters">
+    <label>Season<select id="fYear"></select></label>
+    <label>Circuit<select id="fCirc"></select></label>
+  </div>
+  <div class="grid2">
+    <div>
+      <div class="ctitle">Fuel-corrected pace by tyre age</div>
+      <div class="cnote">Mean lap delta (s) vs a fresh-tyre lap; higher = slower. Ages with fewer than <span id="minN"></span> laps hidden.</div>
+      <div class="legend" id="legCurve"></div>
+      <div class="chart" id="chCurve"></div>
+    </div>
+    <div>
+      <div class="ctitle">Tyre degradation by circuit (s per lap of tyre age)</div>
+      <div class="cnote">All seasons, fuel-corrected. Click a bar to filter the left chart.</div>
+      <div class="chart" id="chCirc"></div>
+    </div>
+  </div>
+  <div class="insight" id="ins1"></div>
+  <details><summary>Show table: degradation by circuit</summary><div id="tabCirc"></div></details>
+</section>
+
+<section id="sec2">
+  <div class="sec-head"><h2><span class="kq">KQ2 · Predictive</span>How accurately can we predict lap pace?</h2></div>
+  <p class="question">Target: lap time minus the race's median lap (s). Time-based split: train 2022–2023, validate 2024, test 2025.</p>
+  <div class="grid2">
+    <div>
+      <div class="ctitle">Actual vs predicted lap delta, 2025 (test season)</div>
+      <div class="filters">
+        <label>Race<select id="pRace"></select></label>
+        <label>Driver<select id="pDrv"></select></label>
+      </div>
+      <div class="legend"><span><i class="sw" style="background:var(--text-secondary)"></i>Actual</span><span><i class="sw" style="background:var(--accent)"></i>Predicted (model)</span></div>
+      <div class="chart" id="chPred"></div>
+      <div class="cnote" id="predNote"></div>
+    </div>
+    <div>
+      <div class="ctitle">Model error (MAE, seconds per lap; lower is better)</div>
+      <div class="chart" id="chMetrics"></div>
+      <div class="ctitle" style="margin-top:12px">Robustness: 2026 regulation change (last 11 races of 2026)</div>
+      <div class="chart" id="chRobust"></div>
+    </div>
+  </div>
+  <div class="insight" id="ins2"></div>
+  <details><summary>Show table: model metrics and error per team (test 2025)</summary><div id="tabMetrics"></div></details>
+</section>
+
+<section id="sec3">
+  <div class="sec-head"><h2><span class="kq">KQ3 · Prescriptive</span>When should the car pit, and onto which tyre?</h2></div>
+  <p class="question">Pit-stop simulator built on the final model. Total time = Σ(race pace + predicted lap delta) + stops × circuit pit loss. Clean race assumed (no safety car or traffic), fresh tyres every stint, at least two dry compounds.</p>
+  <div class="simgrid">
+    <div class="ctrl">
+      <label>2025 race (simulated driver = race winner)<select id="sRace"></select></label>
+      <div class="cnote" id="sInfo"></div>
+      <div class="row">
+        <label>First tyre<select id="sC1"></select></label>
+        <label>Second tyre<select id="sC2"></select></label>
+      </div>
+      <label>Pit lap: <span class="val" id="vLap"></span><input type="range" id="sLap"></label>
+      <label>Pit loss: <span class="val" id="vLoss"></span><input type="range" id="sLoss" min="-5" max="5" step="0.5" value="0"></label>
+      <label>Degradation multiplier: <span class="val" id="vDeg"></span><input type="range" id="sDeg" min="0.5" max="3" step="0.1" value="1"></label>
+      <div class="result">
+        <div class="l sub">Your one-stop plan vs the winner's actual strategy</div>
+        <div class="big" id="rDelta"></div>
+        <div class="sub plan" id="rPlan"></div>
+      </div>
+    </div>
+    <div>
+      <div class="ctitle">Race time vs pit lap for your compound pair (relative to the actual strategy)</div>
+      <div class="cnote">Below zero = faster than what the winner actually did, both computed with the same model. Dot = your selected lap.</div>
+      <div class="chart" id="chSim"></div>
+      <div class="insight" id="ins3"></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  Data: TracingInsights F1 data archive (github.com/TracingInsights, MIT / Apache-2.0), derived from official Formula 1 timing via FastF1. Data © Formula 1, used for non-commercial education; not affiliated with Formula 1.
+  Built by the analysis notebook (Step 5) · UAS Enterprise Analytics, NIM 2802419080.
+</footer>
+</div>
+</div>
+
+<script>
+const D = /*__DATA__*/null;
+const COMP = {S:"SOFT", M:"MEDIUM", H:"HARD"};
+const CK = ["S","M","H"];
+const css = v => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(v).trim();
+const fmt = (x, d=2) => (x>0?"+":x<0?"−":"") + Math.abs(x).toFixed(d);
+const fmtN = x => x.toLocaleString("en-US");
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs={}, parent){ const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
+function niceTicks(lo, hi, n=5){ const span=hi-lo||1; const step0=span/n; const mag=Math.pow(10,Math.floor(Math.log10(step0))); const err=step0/mag; const step=(err>=7.5?10:err>=3.5?5:err>=1.5?2:1)*mag; const t=[]; for(let v=Math.ceil(lo/step)*step; v<=hi+1e-9; v+=step) t.push(+v.toFixed(10)); return t; }
+
+// ---------- tooltip ----------
+function tipFor(box){ let t=box.querySelector('.tip'); if(!t){ t=document.createElement('div'); t.className='tip'; box.appendChild(t);} return t; }
+function showTip(box, html, x, y){ const t=tipFor(box); t.innerHTML=html; t.style.display='block'; const w=t.offsetWidth, bw=box.clientWidth; let left=x+14; if(left+w>bw) left=x-w-14; t.style.left=Math.max(0,left)+'px'; t.style.top=Math.max(0,y-10)+'px'; }
+function hideTip(box){ const t=box.querySelector('.tip'); if(t) t.style.display='none'; }
+
+// ---------- line chart with crosshair ----------
+function lineChart(box, series, o){
+  box.innerHTML=''; const W=o.w||640, H=o.h||300, m={t:14,r:o.r||70,b:38,l:52};
+  const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':o.label||'line chart'},box);
+  const pts=series.flatMap(s=>s.points);
+  if(!pts.length){ el('text',{x:W/2,y:H/2,'text-anchor':'middle',fill:css('--text-secondary'),'font-size':13},svg).textContent='Not enough laps for this selection'; return; }
+  let x0=o.xmin??Math.min(...pts.map(p=>p[0])), x1=o.xmax??Math.max(...pts.map(p=>p[0]));
+  let ys=pts.map(p=>p[1]); if(o.extraY) ys=ys.concat(o.extraY);
+  let y0=Math.min(...ys), y1=Math.max(...ys); const pad=(y1-y0)*0.08||0.5; y0-=pad; y1+=pad;
+  const X=v=>m.l+(v-x0)/(x1-x0||1)*(W-m.l-m.r), Y=v=>H-m.b-(v-y0)/(y1-y0)*(H-m.t-m.b);
+  const g=el('g',{},svg);
+  niceTicks(y0,y1,5).forEach(t=>{ el('line',{x1:m.l,x2:W-m.r,y1:Y(t),y2:Y(t),stroke:css('--grid')},g); el('text',{x:m.l-8,y:Y(t)+4,'text-anchor':'end','font-size':11,fill:css('--text-secondary')},g).textContent=(+t.toFixed(2)).toString(); });
+  niceTicks(x0,x1,8).forEach(t=>{ el('text',{x:X(t),y:H-m.b+16,'text-anchor':'middle','font-size':11,fill:css('--text-secondary')},g).textContent=t; });
+  el('line',{x1:m.l,x2:W-m.r,y1:H-m.b,y2:H-m.b,stroke:css('--axis')},g);
+  if(o.zero && y0<0 && y1>0) el('line',{x1:m.l,x2:W-m.r,y1:Y(0),y2:Y(0),stroke:css('--ref'),'stroke-dasharray':'4 4','stroke-width':1,opacity:.6},g);
+  el('text',{x:(m.l+W-m.r)/2,y:H-4,'text-anchor':'middle','font-size':11,fill:css('--text-secondary')},g).textContent=o.xlab||'';
+  el('text',{x:12,y:(H-m.b+m.t)/2,'text-anchor':'middle','font-size':11,fill:css('--text-secondary'),transform:`rotate(-90 12 ${(H-m.b+m.t)/2})`},g).textContent=o.ylab||'';
+  series.forEach(s=>{ if(!s.points.length) return; const d=s.points.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join('');
+    el('path',{d,fill:'none',stroke:s.color,'stroke-width':s.width||2,'stroke-linejoin':'round','stroke-linecap':'round','stroke-dasharray':s.dash||'',opacity:s.opacity??1},svg);
+    if(s.endLabel){ const p=s.points[s.points.length-1]; el('text',{x:X(p[0])+6,y:Y(p[1])+4,'font-size':11,fill:css('--text-primary')},svg).textContent=s.name; }});
+  (o.marks||[]).forEach(mk=>{ el('circle',{cx:X(mk.x),cy:Y(mk.y),r:5.5,fill:mk.color,stroke:css('--surface-1'),'stroke-width':2},svg); if(mk.label){ el('text',{x:X(mk.x),y:Y(mk.y)-11,'text-anchor':'middle','font-size':11,'font-weight':600,fill:css('--text-primary')},svg).textContent=mk.label; }});
+  // crosshair
+  const xs=[...new Set(pts.map(p=>p[0]))].sort((a,b)=>a-b);
+  const cross=el('line',{y1:m.t,y2:H-m.b,stroke:css('--axis'),'stroke-width':1,visibility:'hidden'},svg);
+  const dots=series.map(s=>el('circle',{r:4,fill:s.color,stroke:css('--surface-1'),'stroke-width':2,visibility:'hidden'},svg));
+  const hit=el('rect',{x:m.l,y:m.t,width:W-m.l-m.r,height:H-m.t-m.b,fill:'transparent'},svg);
+  hit.addEventListener('mousemove',ev=>{ const r=svg.getBoundingClientRect(); const sx=(ev.clientX-r.left)/r.width*W; const xv=x0+(sx-m.l)/(W-m.l-m.r)*(x1-x0); let best=xs[0]; xs.forEach(v=>{ if(Math.abs(v-xv)<Math.abs(best-xv)) best=v; });
+    cross.setAttribute('x1',X(best)); cross.setAttribute('x2',X(best)); cross.setAttribute('visibility','visible');
+    let rows=[]; series.forEach((s,i)=>{ const p=s.points.find(q=>q[0]===best); if(p){ dots[i].setAttribute('cx',X(best)); dots[i].setAttribute('cy',Y(p[1])); dots[i].setAttribute('visibility','visible'); rows.push(`<div><i class="swb" style="background:${s.color}"></i> ${s.name}: <b>${(o.fmtY||(v=>v.toFixed(2)))(p[1])}</b>${p[2]!==undefined?` <span class="sub">${p[2]}</span>`:''}</div>`);} else dots[i].setAttribute('visibility','hidden'); });
+    showTip(box,`<div class="sub">${o.xname||'x'} ${best}</div>`+rows.join(''),(ev.clientX-r.left),(ev.clientY-r.top)); });
+  hit.addEventListener('mouseleave',()=>{ cross.setAttribute('visibility','hidden'); dots.forEach(d=>d.setAttribute('visibility','hidden')); hideTip(box); });
+}
+
+// ---------- horizontal bar chart ----------
+function hbar(box, rows, o){
+  box.innerHTML=''; const bh=o.bh||16, gap=4, m={t:6,r:56,b:22,l:o.l||112}; const W=o.w||480, H=m.t+m.b+rows.length*(bh+gap);
+  const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':o.label||'bar chart'},box);
+  const vmax=Math.max(...rows.map(r=>r.v))*1.05, vmin=Math.min(0,...rows.map(r=>r.v));
+  const X=v=>m.l+(v-vmin)/(vmax-vmin)*(W-m.l-m.r);
+  niceTicks(vmin,vmax,4).forEach(t=>{ el('line',{x1:X(t),x2:X(t),y1:m.t,y2:H-m.b,stroke:css('--grid')},svg); el('text',{x:X(t),y:H-6,'text-anchor':'middle','font-size':10.5,fill:css('--text-secondary')},svg).textContent=(+t.toFixed(3)); });
+  rows.forEach((r,i)=>{ const y=m.t+i*(bh+gap); const x=X(0), w=Math.max(1,X(r.v)-X(0));
+    el('text',{x:m.l-8,y:y+bh/2+4,'text-anchor':'end','font-size':11.5,fill:css('--text-primary'),'font-weight':r.hl?700:400},svg).textContent=r.k;
+    const bar=el('path',{d:`M${x},${y}h${w-4}a4,4 0 0 1 4,4v${bh-8}a4,4 0 0 1 -4,4h${-(w-4)}z`,fill:r.color||css('--accent'),opacity:(o.anyHl&&!r.hl)?0.45:1},svg);
+    if(o.valueLabels) el('text',{x:x+w+5,y:y+bh/2+4,'font-size':11,fill:css('--text-secondary')},svg).textContent=r.label??r.v.toFixed(3);
+    const hit=el('rect',{x:0,y:y-gap/2,width:W,height:bh+gap,fill:'transparent',style:o.onClick?'cursor:pointer':''},svg);
+    hit.addEventListener('mousemove',ev=>{ const b=svg.getBoundingClientRect(); showTip(box,o.tip(r),ev.clientX-b.left,ev.clientY-b.top); });
+    hit.addEventListener('mouseleave',()=>hideTip(box));
+    if(o.onClick) hit.addEventListener('click',()=>o.onClick(r)); });
+}
+
+// ---------- KPI cards ----------
+function kpis(){
+  const k=D.kpi, cards=[
+    ["Valid laps analysed", fmtN(k["Valid laps analysed"]), `${k["Races"]} dry races, 2022–2025`],
+    ["Fuel effect", `${fmt(k["Fuel effect (s/lap)"],3)} s`, "per race lap (car gets lighter)"],
+    ["MEDIUM tyre degradation", `${fmt(k["Degradation MEDIUM (s/lap)"],3)} s`, `per lap of tyre age · SOFT ${fmt(D.deg["Degradation SOFT (per lap of tyre age)"],3)}, HARD ${fmt(D.deg["Degradation HARD"],3)}`],
+    ["Prediction error 2025 (MAE)", `${k["Test MAE final model (s)"].toFixed(2)} s`, `vs baseline ${k["Test MAE baseline (s)"].toFixed(2)} s (${Math.round((1-k["Test MAE final model (s)"]/k["Test MAE baseline (s)"])*100)}% lower)`],
+    ["Best strategy, Bahrain 2025", k["Best strategy"].replace(/\s+pit lap/," · pit lap"), "1-stop, simulated for the race winner"],
+    ["Time saved vs actual", `${k["Time saved vs actual (s)"].toFixed(1)} s`, "same model, clean-race assumption"],
+  ];
+  document.getElementById('kpis').innerHTML=cards.map(c=>`<div class="kpi"><div class="l">${c[0]}</div><div class="v${c[1].length>12?' sm':''}">${c[1]}</div><div class="n">${c[2]}</div></div>`).join('');
+}
+
+// ---------- KQ1 ----------
+const fYear=document.getElementById('fYear'), fCirc=document.getElementById('fCirc');
+function initKQ1(){
+  fYear.innerHTML=['All seasons',2022,2023,2024,2025].map(v=>`<option value="${v}">${v}</option>`).join('');
+  const circs=[...new Set(D.curve.map(r=>r[1]))].sort();
+  fCirc.innerHTML=['All circuits',...circs].map(v=>`<option value="${v}">${v}</option>`).join('');
+  fYear.onchange=fCirc.onchange=drawKQ1;
+  document.getElementById('legCurve').innerHTML=CK.map(c=>`<span><i class="sw" style="background:var(--${c})"></i>${COMP[c]}</span>`).join('');
+  const t=D.circ.slice().sort((a,b)=>b[1]-a[1]);
+  document.getElementById('tabCirc').innerHTML='<table><tr><th>Circuit</th><th class="num">Degradation (s/lap)</th><th class="num">Valid laps</th></tr>'+t.map(r=>`<tr><td>${r[0]}</td><td class="num">${r[1].toFixed(3)}</td><td class="num">${fmtN(r[2])}</td></tr>`).join('')+'</table>';
+}
+function drawKQ1(){
+  const y=fYear.value, c=fCirc.value;
+  const rows=D.curve.filter(r=>(y==='All seasons'||r[0]==+y)&&(c==='All circuits'||r[1]===c));
+  const minN = (y==='All seasons'&&c==='All circuits')?100:(c==='All circuits'?40:8);
+  document.getElementById('minN').textContent=minN;
+  const series=CK.map(k=>{ const agg={}; rows.filter(r=>r[2]===k).forEach(r=>{ (agg[r[3]]??=[0,0]); agg[r[3]][0]+=r[4]; agg[r[3]][1]+=r[5]; });
+    const ages=Object.keys(agg).map(Number).filter(a=>agg[a][1]>=minN).sort((a,b)=>a-b);
+    let pts=ages.map(a=>[a,agg[a][0]/agg[a][1],`(${agg[a][1]} laps)`]);
+    if(pts.length){ const b=pts[0][1]; pts=pts.map(p=>[p[0],p[1]-b,p[2]]); }
+    return {name:COMP[k],color:css('--'+k),points:pts,endLabel:true}; });
+  lineChart(document.getElementById('chCurve'),series,{xlab:'Tyre age (laps)',ylab:'Slower than fresh tyre (s)',xname:'Tyre age',fmtY:v=>fmt(v)+' s',label:'Fuel-corrected pace by tyre age',xmin:1});
+  const circ=D.circ.slice().sort((a,b)=>b[1]-a[1]);
+  hbar(document.getElementById('chCirc'),circ.map(r=>({k:r[0],v:r[1],n:r[2],hl:r[0]===c})),{anyHl:c!=='All circuits',valueLabels:false,label:'Degradation by circuit',
+    tip:r=>`<b>${r.k}</b><br>${r.v.toFixed(3)} s per lap of tyre age<br><span class="sub">${fmtN(r.n)} valid laps</span>`,
+    onClick:r=>{ fCirc.value=(fCirc.value===r.k)?'All circuits':r.k; drawKQ1(); }});
+  const slope=s=>{ const p=s.points.filter(q=>q[0]<=25); if(p.length<3) return null; const n=p.length,mx=p.reduce((a,q)=>a+q[0],0)/n,my=p.reduce((a,q)=>a+q[1],0)/n; return p.reduce((a,q)=>a+(q[0]-mx)*(q[1]-my),0)/p.reduce((a,q)=>a+(q[0]-mx)**2,0); };
+  const sl=series.map(s=>[s.name,slope(s)]).filter(s=>s[1]!==null);
+  const sel=(c==='All circuits'?'all circuits':c)+(y==='All seasons'?', 2022–2025':`, ${y}`);
+  document.getElementById('ins1').innerHTML=`<b>Finding (${sel}):</b> `+(sl.length?sl.map(s=>`${s[0]} ${fmt(s[1],3)} s/lap`).join(' · ')+' (slope over the first 25 laps of tyre age in this view). ':'not enough laps for this selection. ')+
+   `Across all data, the fuel-corrected model gives SOFT ${fmt(D.deg["Degradation SOFT (per lap of tyre age)"],3)}, MEDIUM ${fmt(D.deg["Degradation MEDIUM"],3)} and HARD ${fmt(D.deg["Degradation HARD"],3)} s/lap; raw lap times hide this (raw slope ${fmt(D.deg["Raw slope within stint (uncorrected)"],3)} s/lap) because burning fuel makes the car ${Math.abs(D.deg["Fuel burn + track evolution (per race lap)"]).toFixed(3)} s faster every lap. <b>Implication:</b> plan pit windows per circuit — Bahrain degrades about three times the average.`;
+}
+
+// ---------- KQ2 ----------
+const pRace=document.getElementById('pRace'), pDrv=document.getElementById('pDrv');
+function initKQ2(){
+  const races=[...new Set(D.pred.map(r=>r[0]))].sort();
+  pRace.innerHTML=races.map(v=>`<option>${v}</option>`).join(''); pRace.value=races.includes('Bahrain')?'Bahrain':races[0];
+  pRace.onchange=()=>{ fillDrivers(); drawPred(); }; pDrv.onchange=drawPred; fillDrivers();
+  // metrics
+  const mrows=D.metrics.map(r=>({k:`${r[0].replace(' (median per compound)','').replace(' (tuned)','')} · ${r[3].replace('Validation','Val.')}`,v:r[1],rmse:r[2],color:r[0].startsWith('Baseline')?css('--muted-bar'):(r[0].startsWith('Linear')?css('--accent'):css('--text-secondary')),label:r[1].toFixed(3)+' s'}));
+  hbar(document.getElementById('chMetrics'),mrows,{l:190,valueLabels:true,label:'Model error',tip:r=>`<b>${r.k}</b><br>MAE ${r.v.toFixed(3)} s · RMSE ${r.rmse.toFixed(3)} s`});
+  const rr=D.robust.map(r=>({k:r[0].replace(' (median per compound)','').replace('A. Model 2022–2025, tidak diubah','Old model, unchanged').replace('B. Dilatih ulang + kekuatan tim 2026','Retrained + 2026 team strength'),v:r[1],label:r[1].toFixed(3)+' s',color:r[0].startsWith('Baseline')?css('--muted-bar'):(r[0].startsWith('B')?css('--accent'):css('--text-secondary'))}));
+  hbar(document.getElementById('chRobust'),rr,{l:190,valueLabels:true,label:'Robustness 2026',tip:r=>`<b>${r.k}</b><br>MAE ${r.v.toFixed(3)} s`});
+  const k=D.kpi, c=D.model.coef;
+  document.getElementById('ins2').innerHTML=`<b>Finding:</b> ${D.model.name} beat Random Forest on validation and predicts 2025 laps with MAE ${k["Test MAE final model (s)"].toFixed(2)} s, ${Math.round((1-k["Test MAE final model (s)"]/k["Test MAE baseline (s)"])*100)}% lower than the baseline (${k["Test MAE baseline (s)"].toFixed(2)} s). Each extra lap of tyre age adds ${c.Life_SOFT.toFixed(3)} s (SOFT), ${c.Life_MEDIUM.toFixed(3)} s (MEDIUM) and ${c.Life_HARD.toFixed(3)} s (HARD). <b>Implication:</b> the error per lap is small compared with the 10–20 s differences between pit strategies, so the model is accurate enough to rank strategies; after a regulation change it must be retrained (2026 error rises to ${D.robust[1][1].toFixed(2)} s, back to ${D.robust[2][1].toFixed(2)} s after retraining).`;
+  document.getElementById('tabMetrics').innerHTML='<table><tr><th>Model</th><th>Split</th><th class="num">MAE (s)</th><th class="num">RMSE (s)</th></tr>'+D.metrics.map(r=>`<tr><td>${r[0]}</td><td>${r[3]}</td><td class="num">${r[1].toFixed(3)}</td><td class="num">${r[2].toFixed(3)}</td></tr>`).join('')+'</table>'+
+    '<table style="margin-top:10px"><tr><th>Team (test 2025)</th><th class="num">MAE (s)</th><th class="num">Laps</th></tr>'+D.biasTeam.map(r=>`<tr><td>${r[0]}</td><td class="num">${(+r[1]).toFixed(3)}</td><td class="num">${fmtN(r[2])}</td></tr>`).join('')+'</table>';
+}
+function fillDrivers(){ const ds=[...new Set(D.pred.filter(r=>r[0]===pRace.value).map(r=>r[1]))].sort(); const win=D.sim[pRace.value]?.driver; pDrv.innerHTML=ds.map(v=>`<option>${v}</option>`).join(''); pDrv.value=ds.includes(win)?win:ds[0]; }
+function drawPred(){
+  const rows=D.pred.filter(r=>r[0]===pRace.value&&r[1]===pDrv.value).sort((a,b)=>a[2]-b[2]);
+  const mae=rows.reduce((a,r)=>a+Math.abs(r[4]-r[5]),0)/(rows.length||1);
+  lineChart(document.getElementById('chPred'),[
+    {name:'Actual',color:css('--text-secondary'),points:rows.map(r=>[r[2],r[4],COMP[r[3]]]),width:1.5},
+    {name:'Predicted',color:css('--accent'),points:rows.map(r=>[r[2],r[5],COMP[r[3]]])}],
+    {xlab:'Lap',ylab:'Lap delta vs race median (s)',xname:'Lap',fmtY:v=>fmt(v)+' s',zero:true,r:20,label:'Actual vs predicted'});
+  document.getElementById('predNote').textContent=`${pDrv.value}, ${pRace.value} 2025: ${rows.length} valid laps, MAE ${mae.toFixed(2)} s. Laps removed by cleaning (pit laps, safety car) are skipped.`;
+}
+
+// ---------- KQ3 simulator ----------
+const sRace=document.getElementById('sRace'), sC1=document.getElementById('sC1'), sC2=document.getElementById('sC2'), sLap=document.getElementById('sLap'), sLoss=document.getElementById('sLoss'), sDeg=document.getElementById('sDeg');
+const chip=c=>`<span class="chip" style="background:var(--${c[0]})">${c[0]}</span>`;
+function predLap(R, lap, comp, life, deg){ const c=D.model.coef; const base=D.model.intercept+c.RaceProgress*lap/R.total+(comp==='SOFT'?c.is_SOFT:0)+(comp==='MEDIUM'?c.is_MEDIUM:0)+c.TeamPrev*R.teamPrev; return R.pace+base+deg*c['Life_'+comp]*life; }
+function raceTime(R, plan, deg, loss){ let t=0; plan.forEach(([comp,s,e])=>{ for(let l=s;l<=e;l++) t+=predLap(R,l,comp,l-s+1,deg); }); return t+(plan.length-1)*loss; }
+function planStr(plan){ return plan.map(([c,s,e])=>`${chip(c)}${e-s+1}`).join(' → ')+(plan.length>1?` <span class="sub">pit lap ${plan.slice(0,-1).map(p=>p[2]).join(', ')}</span>`:''); }
+function initKQ3(){
+  const races=Object.keys(D.sim).sort(); sRace.innerHTML=races.map(v=>`<option>${v}</option>`).join(''); sRace.value=races.includes('Bahrain')?'Bahrain':races[0];
+  ['SOFT','MEDIUM','HARD'].forEach(c=>{ sC1.add(new Option(c,c)); sC2.add(new Option(c,c)); }); sC1.value='MEDIUM'; sC2.value='HARD';
+  sRace.onchange=()=>{ setLapRange(true); drawSim(); };
+  [sC1,sC2].forEach(s=>s.onchange=()=>{ if(sC1.value===sC2.value){ sC2.value = sC1.value==='HARD'?'MEDIUM':'HARD'; } drawSim(); });
+  [sLap,sLoss,sDeg].forEach(s=>s.oninput=drawSim); setLapRange(true);
+}
+function setLapRange(reset){ const R=D.sim[sRace.value]; sLap.min=8; sLap.max=R.total-8; if(reset) sLap.value=Math.round(R.total/2); }
+function drawSim(){
+  const R=D.sim[sRace.value], deg=+sDeg.value, loss=R.pitLoss+(+sLoss.value), lap=+sLap.value, c1=sC1.value, c2=sC2.value;
+  document.getElementById('vLap').textContent=lap; document.getElementById('vLoss').textContent=`${loss.toFixed(1)} s (${fmt(+sLoss.value,1)} vs circuit median)`; document.getElementById('vDeg').textContent=`×${deg.toFixed(1)}`;
+  const actual=R.actual, tAct=raceTime(R,actual,deg,loss);
+  document.getElementById('sInfo').innerHTML=`${R.driver} (${R.team}) · ${R.total} laps · race pace ${R.pace.toFixed(2)} s · pit loss ${R.pitLoss.toFixed(1)} s<br>Actual strategy: ${planStr(actual)}`;
+  const curve=[]; for(let L=8; L<=R.total-8; L++){ curve.push([L, raceTime(R,[[c1,2,L],[c2,L+1,R.total]],deg,loss)-tAct]); }
+  const my=curve.find(p=>p[0]===lap);
+  // search best 1-stop and 2-stop over all compound combinations
+  const C=['SOFT','MEDIUM','HARD']; let b1=null,b2=null;
+  C.forEach(a=>C.forEach(b=>{ if(a===b) return; for(let L=8; L<=R.total-8; L++){ const p=[[a,2,L],[b,L+1,R.total]], t=raceTime(R,p,deg,loss); if(!b1||t<b1.t) b1={p,t}; } }));
+  C.forEach(a=>C.forEach(b=>C.forEach(c=>{ if(new Set([a,b,c]).size<2) return; for(let L1=8; L1<=R.total-16; L1+=2) for(let L2=L1+8; L2<=R.total-8; L2+=2){ const p=[[a,2,L1],[b,L1+1,L2],[c,L2+1,R.total]], t=raceTime(R,p,deg,loss); if(!b2||t<b2.t) b2={p,t}; } })));
+  const best=curve.reduce((a,p)=>p[1]<a[1]?p:a,curve[0]);
+  const window=curve.filter(p=>p[1]<=best[1]+1).map(p=>p[0]);
+  const zeroCol=css('--ref');
+  lineChart(document.getElementById('chSim'),[{name:`${c1}→${c2}`,color:css('--'+c1[0]),points:curve}],
+    {xlab:'Pit lap',ylab:'Race time vs actual strategy (s)',xname:'Pit lap',fmtY:v=>fmt(v,1)+' s',zero:true,r:20,extraY:[0],label:'Race time vs pit lap',
+     marks:[{x:lap,y:my[1],color:css('--'+c2[0]),label:`${fmt(my[1],1)} s`}]});
+  const d=document.getElementById('rDelta'); d.textContent=`${fmt(my[1],1)} s`; d.style.color=my[1]<0?css('--good'):css('--bad');
+  document.getElementById('rPlan').innerHTML=`${planStr([[c1,2,lap],[c2,lap+1,R.total]])}<br>${my[1]<0?'faster':'slower'} than the actual strategy`;
+  const s1=tAct-b1.t, s2=tAct-b2.t, win=s1>=s2?['1-stop',b1,s1]:['2-stop',b2,s2];
+  document.getElementById('ins3').innerHTML=`<b>Recommendation under these assumptions:</b> ${win[0]} ${planStr(win[1].p)}, saving <b>${win[2].toFixed(1)} s</b> vs the winner's actual strategy (best 1-stop saves ${s1.toFixed(1)} s, best 2-stop ${s2.toFixed(1)} s). For ${c1}→${c2}, pitting anywhere between lap ${window[0]} and ${window[window.length-1]} stays within 1 s of this pair's optimum (lap ${best[0]}), a wide window to react to a safety car. <b>Caveat:</b> the model assumes linear tyre wear and one degradation rate for every circuit; raise the degradation multiplier to test high-wear tracks such as Bahrain (≈×2.9 the average circuit) and confirm with practice long runs before committing.`;
+}
+
+// ---------- theme ----------
+document.getElementById('themeBtn').onclick=()=>{ const r=document.documentElement; const cur=r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'); r.dataset.theme=cur==='dark'?'light':'dark'; drawAll(); };
+function drawAll(){ kpis(); drawKQ1(); drawPred(); initMetricsOnly(); drawSim(); }
+function initMetricsOnly(){ const sv=[pRace.value,pDrv.value]; initKQ2(); pRace.value=sv[0]; fillDrivers(); pDrv.value=sv[1]; drawPred(); }
+kpis(); initKQ1(); drawKQ1(); initKQ2(); drawPred(); initKQ3(); drawSim();
+window.addEventListener('resize',()=>{});
+</script>
+</body>
+</html>
